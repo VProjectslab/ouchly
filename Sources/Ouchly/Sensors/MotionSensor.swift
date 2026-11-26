@@ -14,6 +14,11 @@ final class MotionSensor: ObservableObject {
     @Published private(set) var statusText = "Not started"
     /// Live deviation from baseline in g, throttled for the UI.
     @Published private(set) var currentDeviation: Double = 0
+    /// True when slaps can't run until the one-time setup is done (or redone):
+    /// the helper is missing, or sudo refused it — e.g. the app was updated
+    /// and the rule still describes the old binary. The UI shows the
+    /// "Enable slaps" button on this.
+    @Published private(set) var needsSetup = false
 
     /// Fired on impact: peak deviation in g. Classification is the Engine's job.
     var onImpact: ((Double) -> Void)?
@@ -67,11 +72,12 @@ final class MotionSensor: ObservableObject {
     // System-owned path: /usr/local was unsafe — on Macs with Homebrew it
     // belongs to the user, who could then swap the folder and hijack the
     // passwordless sudo rule.
-    private static let helperPath = "/Library/PrivilegedHelperTools/ouchly-sensord"
+    static let helperPath = "/Library/PrivilegedHelperTools/ouchly-sensord"
 
     private func startHelper() {
         guard FileManager.default.fileExists(atPath: Self.helperPath) else {
-            statusText = "Needs one-time setup — run: bash install_slaps.sh"
+            statusText = "Needs one-time setup — press Enable slaps"
+            needsSetup = true
             available = false
             running = false        // nothing started, so don't claim it did
             return
@@ -117,11 +123,13 @@ final class MotionSensor: ObservableObject {
                     self.available = false
                     self.statusText = "Helper stopped"
                 } else if self.statusText.hasPrefix("Starting") {
-                    self.statusText = "sudo refused the helper — re-run install_slaps.sh"
+                    self.statusText = "The helper isn't allowed to run — press Enable slaps"
+                    self.needsSetup = true
                 }
             }
         }
 
+        needsSetup = false                // the helper is in place; sudo decides next
         statusText = "Starting helper…"
         do {
             try process.run()
@@ -157,6 +165,7 @@ final class MotionSensor: ObservableObject {
         } else if line.hasPrefix("READY") {
             DispatchQueue.main.async {
                 self.available = true
+                self.needsSetup = false
                 self.statusText = "Via root helper — \(line.dropFirst(6))"
             }
         } else if line.hasPrefix("FAIL") {

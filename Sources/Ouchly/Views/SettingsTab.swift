@@ -199,6 +199,11 @@ struct SettingsTab: View {
                                                              : AnyShapeStyle(.orange))
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                if engine.motion.needsSetup {
+                    SlapSetupButton(mode: .install)
+                } else if FileManager.default.fileExists(atPath: MotionSensor.helperPath) {
+                    SlapSetupButton(mode: .remove)
+                }
                 DiagnosticsRow(
                     name: "Audio players",
                     available: !player.loopRunning && player.activeCount == 0,

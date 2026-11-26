@@ -32,14 +32,28 @@
 # processes, touches no network. Source: Sources/OuchlySensord/main.swift.
 #
 # To undo everything:  bash uninstall_slaps.sh
+#
+# The app's "Enable slaps" button runs this same script through the standard
+# macOS password dialog, already as root. In that case it passes two
+# arguments: the helper inside the app bundle, and the account the rule is
+# for (as root, `id -un` would say "root", which is the wrong account).
 set -euo pipefail
 cd "$(dirname "$0")"
 
-SRC="dist/Ouchly.app/Contents/MacOS/ouchly-sensord"
+SRC="${1:-dist/Ouchly.app/Contents/MacOS/ouchly-sensord}"
+U="${2:-$(id -un)}"
 DIR="/Library/PrivilegedHelperTools"
 DST="$DIR/ouchly-sensord"
 
 [ -f "$SRC" ] || { echo "Helper not found. Build first:  bash build.sh"; exit 1; }
+
+# The account name goes straight into a sudoers line, so it must be a plain
+# existing account name: no spaces, commas or anything sudoers would parse.
+# Root never needs the rule.
+if ! [[ "$U" =~ ^[A-Za-z0-9._-]+$ ]] || ! id -u "$U" >/dev/null 2>&1 || [ "$U" = "root" ]; then
+    echo "ABORTED: '$U' is not a valid account for the rule."
+    exit 1
+fi
 
 echo "=== Checking the install path is safe ==="
 for p in /Library "$DIR"; do
@@ -81,7 +95,6 @@ sudo install -o root -g wheel -m 755 "$SRC" "$DST"
 # contents could be swapped, and the rule would then describe a file that is
 # not the one sitting in /Library.
 HASH=$(sudo shasum -a 256 "$DST" | awk '{print $1}')
-U=$(id -un)
 
 echo "→ Preparing and validating the sudo rule"
 # The rule text NEVER passes through a user-owned file.

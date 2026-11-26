@@ -51,7 +51,10 @@ That's it — no dependencies, no package manager, nothing downloaded.
 ## Slaps need one extra step (and here's exactly what it does)
 
 On Apple Silicon the accelerometer is only visible to root, so slap detection
-needs a small privileged helper. **Read this before running it:**
+needs a small privileged helper. The easy way: switch slaps on, and the Events
+tab shows **Enable slaps…** — press it and macOS asks for your password once.
+That button runs exactly the same script as the command below, which you can
+also run yourself. **Read this before running either:**
 
 ```bash
 bash install_slaps.sh
@@ -90,11 +93,12 @@ that folder is writable by your account. So install right after building, on a
 machine you trust — the same caveat applies to every project that grants a
 helper passwordless root.
 
-Rebuilt the app? Run `bash install_slaps.sh` again. A rebuild produces a new
-binary with a new hash, and the old rule no longer matches it, so slaps stop
-working until you reinstall.
+Rebuilt the app? Slaps keep working: Ouchly runs the installed copy in
+`/Library/PrivilegedHelperTools`, not the one inside the app. If the helper's
+own code changed, reinstall it (the button or `bash install_slaps.sh`) to pick
+up the new version.
 
-**To remove it:**
+**To remove it:** Settings → Diagnostics → **Remove slap helper…**, or
 
 ```bash
 bash uninstall_slaps.sh

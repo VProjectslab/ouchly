@@ -10,9 +10,14 @@ DIST="dist/$APP.app"
 
 # The toolchain must point at full Xcode, not the Command Line Tools:
 # CLT has no SwiftUI. Check and say what to do, instead of a cryptic error.
-if ! xcrun --find swiftc 2>/dev/null | grep -q "Xcode.app"; then
+# Exception: an explicit SDKROOT. Newer CLT SDKs (27+) ship SwiftUI but not
+# its macro plugin, so @State fails; an older SDK from the same CLT
+# (e.g. SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk)
+# builds fine without Xcode.
+if [ -z "${SDKROOT:-}" ] && ! xcrun --find swiftc 2>/dev/null | grep -q "Xcode.app"; then
     echo "⚠️  Command Line Tools are active instead of Xcode. Run this once:"
     echo "    sudo xcode-select -s /Applications/Xcode.app"
+    echo "    (or build against an older CLT SDK: SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk bash build.sh)"
     exit 1
 fi
 
@@ -38,6 +43,9 @@ fi
 if [ -d Resources/Sounds ] && [ -n "$(ls -A Resources/Sounds 2>/dev/null)" ]; then
     cp -R Resources/Sounds "$DIST/Contents/Resources/Sounds"
 fi
+# The slap setup scripts ride inside the app, so the "Enable slaps" button
+# works for someone who only has Ouchly.app and never saw this repository.
+cp install_slaps.sh uninstall_slaps.sh "$DIST/Contents/Resources/"
 
 # Ad-hoc signature: without one, macOS on Apple Silicon refuses to run the
 # binary at all. This is a local signature for your own machine, not notarisation.

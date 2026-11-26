@@ -9,6 +9,7 @@ struct EventsTab: View {
 
     var body: some View {
         Form {
+            SlapSetupBanner()
             Section {
                 ForEach(AppEvent.allCases) { event in
                     EventRow(event: event)

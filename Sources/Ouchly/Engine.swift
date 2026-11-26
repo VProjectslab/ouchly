@@ -184,6 +184,13 @@ final class Engine: ObservableObject {
         if needed { motion.start() } else { motion.stop() }
     }
 
+    /// After the slap setup (or removal): start over from a clean state, so
+    /// slaps work right away without relaunching the app.
+    func retrySlaps() {
+        motion.stop()
+        syncMotion()
+    }
+
     /// Called when the app quits: hand the sensors back without waiting for
     /// the pipe to be closed by process teardown.
     func shutDown() {
