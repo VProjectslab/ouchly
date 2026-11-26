@@ -41,8 +41,8 @@ so in Settings → Diagnostics and everything else keeps working.
 ## Build and run
 
 ```bash
-git clone <this repo>
-cd Ouchly
+git clone https://github.com/VProjectslab/ouchly.git
+cd ouchly
 bash build.sh run
 ```
 
